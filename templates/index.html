@@ -1,0 +1,1047 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fed-IDS | Enterprise Architecture</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500&family=Inter:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      /* --- CSS VARIABLE THEME SYSTEM --- */
+      :root {
+        /* DARK MODE (Default) */
+        --bg-base: #0f172a; /* Slate 900 */
+        --bg-panel: #1e293b; /* Slate 800 */
+        --bg-panel-hover: #334155; /* Slate 700 */
+        --border-color: #334155;
+        --text-main: #f8fafc; /* Slate 50 */
+        --text-muted: #94a3b8; /* Slate 400 */
+
+        --accent-primary: #3b82f6; /* Blue 500 */
+        --accent-secondary: #14b8a6; /* Teal 500 */
+        --accent-alert: #f43f5e; /* Rose 500 */
+
+        --nav-bg: rgba(15, 23, 42, 0.85);
+        --code-bg: #020617;
+        --code-header: #0f172a;
+        --overlay-shadow: rgba(0, 0, 0, 0.5);
+
+        --nav-height: 80px;
+      }
+
+      .light-theme {
+        /* LIGHT MODE */
+        --bg-base: #f8fafc; /* Slate 50 */
+        --bg-panel: #ffffff; /* White */
+        --bg-panel-hover: #f1f5f9; /* Slate 100 */
+        --border-color: #e2e8f0; /* Slate 200 */
+        --text-main: #0f172a; /* Slate 900 */
+        --text-muted: #64748b; /* Slate 500 */
+
+        --accent-primary: #2563eb; /* Blue 600 */
+        --accent-secondary: #0d9488; /* Teal 600 */
+        --accent-alert: #e11d48; /* Rose 600 */
+
+        --nav-bg: rgba(248, 250, 252, 0.85);
+        --code-bg: #f1f5f9;
+        --code-header: #e2e8f0;
+        --overlay-shadow: rgba(15, 23, 42, 0.1);
+      }
+
+      body,
+      html {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100vh;
+        background-color: var(--bg-base);
+        color: var(--text-main);
+        font-family: "Inter", sans-serif;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition:
+          background-color 0.4s ease,
+          color 0.4s ease;
+      }
+
+      /* --- NAVBAR --- */
+      .navbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: var(--nav-height);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 3rem;
+        box-sizing: border-box;
+        z-index: 100;
+        background: var(--nav-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border-color);
+        transition:
+          background-color 0.4s ease,
+          border-color 0.4s ease;
+      }
+
+      .navbar h1 {
+        margin: 0;
+        font-family: "Fira Code", monospace;
+        font-size: 1.4rem;
+        font-weight: 500;
+        letter-spacing: -0.5px;
+      }
+      .navbar h1 span {
+        color: var(--accent-primary);
+        transition: color 0.4s;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 2.5rem;
+      }
+      .nav-links a {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.95rem;
+        font-weight: 500;
+        transition: color 0.2s;
+      }
+      .nav-links a:hover,
+      .nav-links a.active {
+        color: var(--text-main);
+      }
+
+      .theme-toggle {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-family: "Inter", sans-serif;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .theme-toggle:hover {
+        background: var(--bg-panel-hover);
+        border-color: var(--accent-primary);
+      }
+
+      /* --- MAIN SPLIT LAYOUT --- */
+      .main-container {
+        flex: 1;
+        margin-top: var(--nav-height);
+        display: flex;
+        flex-direction: row;
+        width: 100%;
+        height: calc(100vh - var(--nav-height));
+      }
+
+      /* LEFT: Phases List */
+      .sidebar {
+        width: 35%;
+        max-width: 500px;
+        height: 100%;
+        border-right: 1px solid var(--border-color);
+        background: var(--bg-base);
+        overflow-y: auto;
+        padding: 2rem;
+        box-sizing: border-box;
+        display: flex;
+        flex-direction: column;
+        gap: 1rem;
+        transition:
+          background-color 0.4s ease,
+          border-color 0.4s ease;
+      }
+
+      .sidebar::-webkit-scrollbar {
+        width: 6px;
+      }
+      .sidebar::-webkit-scrollbar-thumb {
+        background: var(--border-color);
+        border-radius: 4px;
+      }
+
+      .phase-card {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        padding: 1.5rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        position: relative;
+        overflow: hidden;
+      }
+      .phase-card::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 4px;
+        height: 100%;
+        background: var(--border-color);
+        transition: 0.2s;
+      }
+      .phase-card:hover {
+        transform: translateX(5px);
+        background: var(--bg-panel-hover);
+        border-color: var(--accent-primary);
+        box-shadow: 0 4px 12px var(--overlay-shadow);
+      }
+      .phase-card:hover::before {
+        background: var(--accent-primary);
+      }
+
+      .phase-num {
+        font-family: "Fira Code", monospace;
+        font-size: 0.85rem;
+        color: var(--accent-primary);
+        margin-bottom: 0.5rem;
+        display: block;
+      }
+      .phase-card h3 {
+        margin: 0 0 0.5rem 0;
+        font-size: 1.1rem;
+        font-weight: 600;
+        color: var(--text-main);
+      }
+      .phase-card p {
+        margin: 0;
+        font-size: 0.9rem;
+        color: var(--text-muted);
+        line-height: 1.5;
+      }
+
+      /* RIGHT: Main Graph */
+      .main-graph-area {
+        flex: 1;
+        position: relative;
+        background: var(--bg-base);
+        transition: background-color 0.4s ease;
+      }
+      canvas {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+
+      /* --- EXPANDED DETAIL OVERLAY --- */
+      .expanded-overlay {
+        position: absolute;
+        top: var(--nav-height);
+        left: 0;
+        width: 100%;
+        height: calc(100vh - var(--nav-height));
+        background: var(--bg-base);
+        z-index: 200;
+        display: flex;
+        flex-direction: row;
+        opacity: 0;
+        pointer-events: none;
+        transform: translateY(20px);
+        transition: all 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      .expanded-overlay.active {
+        opacity: 1;
+        pointer-events: auto;
+        transform: translateY(0);
+      }
+
+      /* Expanded Left: Text/Code Detail */
+      .expanded-content {
+        width: 45%;
+        height: 100%;
+        border-right: 1px solid var(--border-color);
+        padding: 3rem;
+        box-sizing: border-box;
+        overflow-y: auto;
+        background: var(--bg-panel);
+        transition:
+          background-color 0.4s ease,
+          border-color 0.4s ease;
+      }
+
+      .close-btn {
+        background: transparent;
+        border: 1px solid var(--border-color);
+        color: var(--text-muted);
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        font-weight: 500;
+        margin-bottom: 2rem;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .close-btn:hover {
+        background: var(--bg-panel-hover);
+        color: var(--text-main);
+        border-color: var(--accent-primary);
+      }
+
+      .e-title {
+        font-size: 2rem;
+        font-weight: 600;
+        margin: 0 0 0.5rem 0;
+        letter-spacing: -0.5px;
+        color: var(--text-main);
+      }
+      .e-subtitle {
+        font-family: "Fira Code", monospace;
+        color: var(--accent-primary);
+        margin: 0 0 2rem 0;
+        font-size: 0.9rem;
+      }
+
+      .detail-block {
+        margin-bottom: 2.5rem;
+      }
+      .detail-block h4 {
+        margin: 0 0 1rem 0;
+        font-size: 1.1rem;
+        color: var(--text-main);
+        border-bottom: 1px solid var(--border-color);
+        padding-bottom: 0.5rem;
+        transition: border-color 0.4s;
+      }
+      .detail-block p {
+        color: var(--text-muted);
+        line-height: 1.6;
+        font-size: 0.95rem;
+        margin-bottom: 1rem;
+      }
+
+      .code-window {
+        background: var(--code-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        overflow: hidden;
+        margin-top: 1rem;
+        transition:
+          background-color 0.4s ease,
+          border-color 0.4s ease;
+      }
+      .code-header {
+        background: var(--code-header);
+        padding: 0.5rem 1rem;
+        border-bottom: 1px solid var(--border-color);
+        font-family: "Fira Code", monospace;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+        transition:
+          background-color 0.4s ease,
+          border-color 0.4s ease;
+      }
+      .code-body {
+        padding: 1rem;
+        font-family: "Fira Code", monospace;
+        font-size: 0.85rem;
+        color: var(--accent-primary);
+        overflow-x: auto;
+        margin: 0;
+        line-height: 1.5;
+        white-space: pre-wrap;
+      }
+
+      /* Expanded Right: Specific Graph */
+      .expanded-graph {
+        width: 55%;
+        height: 100%;
+        position: relative;
+        background: var(--bg-base);
+        transition: background-color 0.4s ease;
+      }
+
+      .graph-label {
+        position: absolute;
+        top: 2rem;
+        right: 2rem;
+        font-family: "Fira Code", monospace;
+        color: var(--accent-secondary);
+        font-size: 0.8rem;
+        background: rgba(20, 184, 166, 0.1);
+        padding: 0.4rem 0.8rem;
+        border-radius: 4px;
+        border: 1px solid rgba(20, 184, 166, 0.2);
+        z-index: 10;
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <h1>Fed-IDS<span>::Architecture</span></h1>
+      <div class="nav-links">
+        <a href="/" class="active">Architecture</a>
+        <a href="/dashboard">Deployment Dashboard</a>
+        <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">
+          ☀️ Light Mode
+        </button>
+      </div>
+    </nav>
+
+    <div class="main-container">
+      <aside class="sidebar">
+        <div class="phase-card" onclick="openPhase(1)">
+          <span class="phase-num">PHASE_01</span>
+          <h3>Data Harmonization</h3>
+          <p>
+            Standardizing asynchronous datasets (Enterprise Flow vs Edge
+            Packets) and removing identifiers.
+          </p>
+        </div>
+        <div class="phase-card" onclick="openPhase(2)">
+          <span class="phase-num">PHASE_02</span>
+          <h3>Dimensionality Projection</h3>
+          <p>
+            Mapping 77-feature and 56-feature schemas into a unified
+            64-dimensional embedding layer.
+          </p>
+        </div>
+        <div class="phase-card" onclick="openPhase(3)">
+          <span class="phase-num">PHASE_03</span>
+          <h3>Transformer Encoder</h3>
+          <p>
+            Applying Multi-Head Self-Attention locally to extract complex
+            temporal network patterns.
+          </p>
+        </div>
+        <div class="phase-card" onclick="openPhase(4)">
+          <span class="phase-num">PHASE_04</span>
+          <h3>Federated Aggregation</h3>
+          <p>
+            Zero-leakage synchronization of Transformer weights using Partial
+            Federated Averaging.
+          </p>
+        </div>
+        <div class="phase-card" onclick="openPhase(5)">
+          <span class="phase-num">PHASE_05</span>
+          <h3>XAI & LLM Reporting</h3>
+          <p>
+            Extracting Captum Integrated Gradients and generating natural
+            language SOC mitigations.
+          </p>
+        </div>
+      </aside>
+
+      <main class="main-graph-area" id="mainGraphArea">
+        <canvas id="mainCanvas"></canvas>
+      </main>
+    </div>
+
+    <div class="expanded-overlay" id="expandedOverlay">
+      <div class="expanded-content">
+        <button class="close-btn" onclick="closePhase()">
+          <svg
+            width="16"
+            height="16"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <line x1="19" y1="12" x2="5" y2="12"></line>
+            <polyline points="12 19 5 12 12 5"></polyline>
+          </svg>
+          Return to Overview
+        </button>
+
+        <h2 class="e-title" id="eTitle">Phase Title</h2>
+        <p class="e-subtitle" id="eSubtitle">Phase Subtitle</p>
+
+        <div id="eContent"></div>
+      </div>
+
+      <div class="expanded-graph" id="expandedGraphArea">
+        <div class="graph-label" id="eGraphLabel">VISUALIZATION_ACTIVE</div>
+        <canvas id="detailCanvas"></canvas>
+      </div>
+    </div>
+
+    <script>
+      // --- THEME MANAGEMENT ---
+      let isDarkMode = true;
+      const themeBtn = document.getElementById("themeBtn");
+
+      // Dynamic Canvas Colors State
+      let cColors = {
+        bg: "#0f172a",
+        panel: "#1e293b",
+        text: "#f8fafc",
+        grid: "rgba(255,255,255,0.03)",
+        primary: "#3b82f6",
+        secondary: "#14b8a6",
+        alert: "#f43f5e",
+      };
+
+      function toggleTheme() {
+        isDarkMode = !isDarkMode;
+        if (isDarkMode) {
+          document.body.classList.remove("light-theme");
+          themeBtn.innerHTML = "☀️ Light Mode";
+          cColors = {
+            bg: "#0f172a",
+            panel: "#1e293b",
+            text: "#f8fafc",
+            grid: "rgba(255,255,255,0.03)",
+            primary: "#3b82f6",
+            secondary: "#14b8a6",
+            alert: "#f43f5e",
+          };
+        } else {
+          document.body.classList.add("light-theme");
+          themeBtn.innerHTML = "🌙 Dark Mode";
+          cColors = {
+            bg: "#f8fafc",
+            panel: "#ffffff",
+            text: "#0f172a",
+            grid: "rgba(0,0,0,0.05)",
+            primary: "#2563eb",
+            secondary: "#0d9488",
+            alert: "#e11d48",
+          };
+        }
+      }
+
+      // --- CONTENT DATABASE ---
+      const phaseData = {
+        1: {
+          title: "Data Harmonization & Cleansing",
+          subtitle: "EXECUTION: PREPROCESSING PIPELINE",
+          label: "STREAM_ALIGNMENT_VISUALIZER",
+          content: `
+                    <div class="detail-block">
+                        <h4>Asymmetric Data Ingestion</h4>
+                        <p>The system is designed to handle fundamentally different network topologies. Client A (Enterprise) utilizes the <strong>CIC-IDS2018</strong> dataset, which is stored in parquet format and aggregated at the 'Flow' level via CICFlowMeter resulting in 77 statistical features. Client B (IoT) utilizes the <strong>Edge-IIoTset</strong>, stored as CSVs containing raw pcap extractions resulting in 56 packet-level features.</p>
+                    </div>
+                    <div class="detail-block">
+                        <h4>Identifier Sanitization</h4>
+                        <p>To prevent the neural network from "memorizing" attacks based on arbitrary data rather than malicious behavior, aggressive sanitization is applied. Features such as <code>Source IP</code>, <code>Destination IP</code>, <code>Timestamp</code>, and <code>frame.time</code> are dropped entirely. NaNs are interpolated to zero to maintain tensor integrity.</p>
+                        <div class="code-window">
+                            <div class="code-header">preprocessing.py</div>
+                            <pre class="code-body"># Edge-IIoTset Packet Cleaning
+drop_cols = ['frame.time', 'ip.src_host', 'ip.dst_host']
+df_edge = df_edge.drop(columns=drop_cols)
+df_edge = df_edge.fillna(0)
+
+# CIC-IDS2018 Flow Cleaning
+drop_cols_cic = ['Timestamp', 'Src IP', 'Dst IP', 'Src Port']
+df_cic = df_cic.drop(columns=drop_cols_cic)
+df_cic.replace([np.inf, -np.inf], np.nan, inplace=True)</pre>
+                        </div>
+                    </div>
+                `,
+        },
+        2: {
+          title: "Heterogeneous Dimensionality Projection",
+          subtitle: "EXECUTION: EMBEDDING LAYER",
+          label: "TENSOR_PROJECTION_MATRIX",
+          content: `
+                    <div class="detail-block">
+                        <h4>The Heterogeneity Problem</h4>
+                        <p>Standard Federated Learning requires all clients to share the exact same model architecture. Because Client A has 77 inputs and Client B has 56 inputs, standard FedAvg would fail during matrix multiplication. We solve this using localized dynamic embedding.</p>
+                    </div>
+                    <div class="detail-block">
+                        <h4>Standardization to 64-Dimensions</h4>
+                        <p>Before the data reaches the Transformer, it passes through an isolated, client-specific <code>nn.Linear</code> projection layer. This layer learns to compress (or expand) the disparate network features into a shared, standardized 64-dimensional latent space. This allows the subsequent Transformer layers to be identical across all clients.</p>
+                        <div class="code-window">
+                            <div class="code-header">model_architecture.py</div>
+                            <pre class="code-body">class LocalIDS_Transformer(nn.Module):
+    def __init__(self, input_dim, embed_dim=64):
+        super().__init__()
+        
+        # input_dim dynamically maps 77 or 56 -> 64
+        self.input_projection = nn.Linear(input_dim, embed_dim)
+        self.norm = nn.LayerNorm(embed_dim)
+        
+    def forward(self, x):
+        # x shape: (batch_size, 77/56)
+        embedded = self.input_projection(x)
+        # embedded shape: (batch_size, 64)
+        return self.norm(embedded)</pre>
+                        </div>
+                    </div>
+                `,
+        },
+        3: {
+          title: "Local Transformer Encoder",
+          subtitle: "EXECUTION: MULTI-HEAD SELF-ATTENTION",
+          label: "ATTENTION_HEATMAP_SIMULATION",
+          content: `
+                    <div class="detail-block">
+                        <h4>Beyond Tabular ML</h4>
+                        <p>Traditional IDS systems use Random Forests or simple MLPs which treat each network feature independently. By treating the 64-dimensional embedding as a sequence, we apply a Transformer Encoder architecture to calculate Self-Attention across the feature set.</p>
+                    </div>
+                    <div class="detail-block">
+                        <h4>Query, Key, Value Dynamics</h4>
+                        <p>The self-attention mechanism generates Q, K, and V matrices to determine how much "focus" one network feature (e.g., connection resets) should place on another feature (e.g., destination port). This uncovers complex, multi-vector attack patterns that evade traditional threshold-based signatures.</p>
+                        <div class="code-window">
+                            <div class="code-header">transformer_core.py</div>
+                            <pre class="code-body"># Transformer Encoder Layer
+encoder_layer = nn.TransformerEncoderLayer(
+    d_model=64, 
+    nhead=4, # 4 parallel attention heads
+    dim_feedforward=128, 
+    dropout=0.2,
+    batch_first=True
+)
+self.transformer = nn.TransformerEncoder(encoder_layer, num_layers=2)
+
+# Sequence generation for attention
+embedded_seq = embedded.unsqueeze(1)
+transformer_out = self.transformer(embedded_seq)</pre>
+                        </div>
+                    </div>
+                `,
+        },
+        4: {
+          title: "Partial Federated Averaging",
+          subtitle: "EXECUTION: GLOBAL SYNCHRONIZATION",
+          label: "ZERO_LEAKAGE_SYNC_PROTOCOL",
+          content: `
+                    <div class="detail-block">
+                        <h4>Zero Data Leakage</h4>
+                        <p>Raw PCAP and Flow data never leaves the edge node. Training occurs entirely locally. Upon epoch completion, the nodes extract their mathematical weight matrices (gradients) and transmit them to the central server over an encrypted channel.</p>
+                    </div>
+                    <div class="detail-block">
+                        <h4>Asymmetric Aggregation Matrix</h4>
+                        <p>The central server calculates the arithmetic mean of the weights to create a "Global Consensus" model. Crucially, the server <strong>ignores</strong> the <code>input_projection</code> layers. By using <code>strict=False</code> during the state dictionary load, nodes retain their heterogeneous input capabilities while benefiting from globally shared threat intelligence in the Transformer layers.</p>
+                        <div class="code-window">
+                            <div class="code-header">federated_server.py</div>
+                            <pre class="code-body">def heterogeneous_fedavg(model_edge, model_cic):
+    state_edge = model_edge.state_dict()
+    state_cic = model_cic.state_dict()
+    avg_state = {}
+    
+    for key in state_edge.keys():
+        if 'input_projection' in key:
+            continue # Leave heterogeneous layer alone
+        else:
+            # Aggregate shared Transformer weights
+            avg_state[key] = (state_edge[key] + state_cic[key]) / 2.0
+            
+    # Load synced weights back to local models
+    model_edge.load_state_dict(avg_state, strict=False)</pre>
+                        </div>
+                    </div>
+                `,
+        },
+        5: {
+          title: "Explainable AI & Generative Reporting",
+          subtitle: "EXECUTION: CAPTUM INTEGRATED GRADIENTS",
+          label: "XAI_FEATURE_EXTRACTION",
+          content: `
+                    <div class="detail-block">
+                        <h4>Unboxing the Black Box</h4>
+                        <p>A critical flaw in deep learning IDS is the inability to explain <em>why</em> an alert triggered. We utilize <strong>Captum Integrated Gradients</strong>. It calculates the integral of gradients along a straight path from a zeroed baseline tensor to the actual input, pinpointing the exact features responsible for pushing the Sigmoid classifier above the 0.5 threshold.</p>
+                    </div>
+                    <div class="detail-block">
+                        <h4>LLM Translation</h4>
+                        <p>The raw mathematical output (e.g., <code>tcp.dstport: 0.156</code>) is injected directly into a localized, offline Large Language Model (TinyLlama-1.1B) running natively in the GPU pipeline. The LLM acts as a virtual SOC Analyst, converting math into human-readable mitigation strategies instantly.</p>
+                        <div class="code-window">
+                            <div class="code-header">soc_generator.py</div>
+                            <pre class="code-body"># Calculate XAI Attributions
+ig = IntegratedGradients(model)
+attributions, delta = ig.attribute(batch_X, target=0)
+
+# Pass to Local LLM Pipeline
+prompt = f"""
+Federated IDS detected an intrusion. 
+Top triggering features: {top_features_string}. 
+Provide 2 immediate mitigation steps.
+"""
+outputs = pipe(prompt, max_new_tokens=256)</pre>
+                        </div>
+                    </div>
+                `,
+        },
+      };
+
+      // --- STATE MANAGEMENT & CANVAS LOGIC ---
+      let activeMainLoop = true;
+      let activeDetailPhase = 0;
+      let animationFrameMain;
+      let animationFrameDetail;
+
+      const mainCanvas = document.getElementById("mainCanvas");
+      const mCtx = mainCanvas.getContext("2d");
+      const detailCanvas = document.getElementById("detailCanvas");
+      const dCtx = detailCanvas.getContext("2d");
+
+      function resizeCanvases() {
+        const mainContainer = document.getElementById("mainGraphArea");
+        mainCanvas.width = mainContainer.clientWidth;
+        mainCanvas.height = mainContainer.clientHeight;
+
+        const detailContainer = document.getElementById("expandedGraphArea");
+        detailCanvas.width = detailContainer.clientWidth;
+        detailCanvas.height = detailContainer.clientHeight;
+      }
+      window.addEventListener("resize", resizeCanvases);
+      resizeCanvases();
+
+      // --- MAIN GRAPH ENGINE ---
+      let mainTime = 0;
+      const mainNodes = [
+        {
+          id: "server",
+          x: 0.5,
+          y: 0.3,
+          label: "FED_SERVER",
+          colorRef: "primary",
+          size: 30,
+        },
+        {
+          id: "node1",
+          x: 0.3,
+          y: 0.7,
+          label: "EDGE_IIoT",
+          colorRef: "secondary",
+          size: 20,
+        },
+        {
+          id: "node2",
+          x: 0.7,
+          y: 0.7,
+          label: "ENT_CIC",
+          colorRef: "secondary",
+          size: 20,
+        },
+      ];
+
+      function drawMainCanvas() {
+        if (!activeMainLoop) return;
+
+        mCtx.fillStyle = cColors.bg;
+        mCtx.fillRect(0, 0, mainCanvas.width, mainCanvas.height);
+        mainTime += 0.02;
+
+        const w = mainCanvas.width;
+        const h = mainCanvas.height;
+
+        mCtx.strokeStyle = cColors.grid;
+        mCtx.lineWidth = 1;
+        for (let i = 0; i < w; i += 50) {
+          mCtx.beginPath();
+          mCtx.moveTo(i, 0);
+          mCtx.lineTo(i, h);
+          mCtx.stroke();
+        }
+        for (let i = 0; i < h; i += 50) {
+          mCtx.beginPath();
+          mCtx.moveTo(0, i);
+          mCtx.lineTo(w, i);
+          mCtx.stroke();
+        }
+
+        // Dynamic opacity based on theme
+        const linkColor = isDarkMode
+          ? "rgba(59, 130, 246, 0.3)"
+          : "rgba(37, 99, 235, 0.4)";
+        mCtx.strokeStyle = linkColor;
+        mCtx.lineWidth = 2;
+        mCtx.setLineDash([5, 5]);
+        mCtx.beginPath();
+        mCtx.moveTo(mainNodes[1].x * w, mainNodes[1].y * h);
+        mCtx.lineTo(mainNodes[0].x * w, mainNodes[0].y * h);
+        mCtx.lineTo(mainNodes[2].x * w, mainNodes[2].y * h);
+        mCtx.stroke();
+        mCtx.setLineDash([]);
+
+        const progress = (Math.sin(mainTime) + 1) / 2;
+        const px1 =
+          mainNodes[1].x * w +
+          (mainNodes[0].x * w - mainNodes[1].x * w) * progress;
+        const py1 =
+          mainNodes[1].y * h +
+          (mainNodes[0].y * h - mainNodes[1].y * h) * progress;
+        const px2 =
+          mainNodes[2].x * w +
+          (mainNodes[0].x * w - mainNodes[2].x * w) * progress;
+        const py2 =
+          mainNodes[2].y * h +
+          (mainNodes[0].y * h - mainNodes[2].y * h) * progress;
+
+        mCtx.fillStyle = cColors.secondary;
+        mCtx.beginPath();
+        mCtx.arc(px1, py1, 4, 0, Math.PI * 2);
+        mCtx.fill();
+        mCtx.beginPath();
+        mCtx.arc(px2, py2, 4, 0, Math.PI * 2);
+        mCtx.fill();
+
+        mainNodes.forEach((node) => {
+          const nx = node.x * w;
+          const ny = node.y * h;
+          const nodeColor = cColors[node.colorRef];
+
+          mCtx.beginPath();
+          mCtx.arc(
+            nx,
+            ny,
+            node.size + Math.sin(mainTime * 2) * 5 + 5,
+            0,
+            Math.PI * 2,
+          );
+          mCtx.strokeStyle = isDarkMode
+            ? "rgba(59, 130, 246, 0.2)"
+            : "rgba(37, 99, 235, 0.2)";
+          mCtx.stroke();
+
+          mCtx.beginPath();
+          mCtx.arc(nx, ny, node.size, 0, Math.PI * 2);
+          mCtx.fillStyle = cColors.panel;
+          mCtx.fill();
+          mCtx.lineWidth = 3;
+          mCtx.strokeStyle = nodeColor;
+          mCtx.stroke();
+
+          mCtx.fillStyle = cColors.text;
+          mCtx.font = '12px "Fira Code"';
+          mCtx.textAlign = "center";
+          mCtx.fillText(node.label, nx, ny + node.size + 20);
+        });
+
+        animationFrameMain = requestAnimationFrame(drawMainCanvas);
+      }
+
+      // --- SPECIFIC DETAIL GRAPH ENGINE ---
+      let detailTime = 0;
+
+      function drawDetailCanvas() {
+        if (activeDetailPhase === 0) return;
+
+        dCtx.fillStyle = cColors.bg;
+        dCtx.fillRect(0, 0, detailCanvas.width, detailCanvas.height);
+        detailTime += 0.03;
+
+        const w = detailCanvas.width;
+        const h = detailCanvas.height;
+        const cx = w / 2;
+        const cy = h / 2;
+
+        if (activeDetailPhase === 1) {
+          // Phase 1: Harmonization
+          for (let i = 0; i < 5; i++) {
+            const yOffset = ((detailTime * 50 + i * 40) % 200) - 100;
+            dCtx.strokeStyle = cColors.alert;
+            dCtx.strokeRect(cx - 150, cy + yOffset, 15, 15);
+            dCtx.strokeStyle = cColors.primary;
+            dCtx.beginPath();
+            dCtx.arc(cx + 150, cy - yOffset, 10, 0, Math.PI * 2);
+            dCtx.stroke();
+          }
+
+          dCtx.strokeStyle = cColors.grid;
+          dCtx.beginPath();
+          dCtx.moveTo(cx - 120, cy - 100);
+          dCtx.lineTo(cx - 40, cy);
+          dCtx.lineTo(cx - 120, cy + 100);
+          dCtx.moveTo(cx + 120, cy - 100);
+          dCtx.lineTo(cx + 40, cy);
+          dCtx.lineTo(cx + 120, cy + 100);
+          dCtx.stroke();
+
+          for (let i = 0; i < 3; i++) {
+            const y = cy + ((detailTime * 30 + i * 50) % 150) - 75;
+            dCtx.fillStyle = cColors.secondary;
+            dCtx.fillRect(cx - 15, y, 30, 10);
+          }
+        } else if (activeDetailPhase === 2) {
+          // Phase 2: Dimensionality Projection
+          const numInputs = 12;
+          const numOutputs = 6;
+          dCtx.fillStyle = cColors.primary;
+          for (let i = 0; i < numInputs; i++) {
+            const startY = cy - 150 + i * (300 / numInputs);
+            dCtx.beginPath();
+            dCtx.arc(cx - 100, startY, 4, 0, Math.PI * 2);
+            dCtx.fill();
+
+            for (let j = 0; j < numOutputs; j++) {
+              const endY = cy - 80 + j * (160 / numOutputs);
+              dCtx.strokeStyle = isDarkMode
+                ? `rgba(20, 184, 166, ${Math.abs(Math.sin(detailTime + i + j)) * 0.3})`
+                : `rgba(13, 148, 136, ${Math.abs(Math.sin(detailTime + i + j)) * 0.4})`;
+              dCtx.beginPath();
+              dCtx.moveTo(cx - 100, startY);
+              dCtx.lineTo(cx + 100, endY);
+              dCtx.stroke();
+            }
+          }
+          dCtx.fillStyle = cColors.secondary;
+          for (let j = 0; j < numOutputs; j++) {
+            dCtx.beginPath();
+            dCtx.arc(
+              cx + 100,
+              cy - 80 + j * (160 / numOutputs),
+              6,
+              0,
+              Math.PI * 2,
+            );
+            dCtx.fill();
+          }
+          dCtx.fillStyle = cColors.text;
+          dCtx.font = '12px "Fira Code"';
+          dCtx.textAlign = "center";
+          dCtx.fillText("77 / 56 DIM", cx - 100, cy + 180);
+          dCtx.fillText("64 DIM EMBEDDING", cx + 100, cy + 180);
+        } else if (activeDetailPhase === 3) {
+          // Phase 3: Attention Mechanism
+          const numNodes = 8;
+          const radius = 100;
+          for (let i = 0; i < numNodes; i++) {
+            const angle1 = (i / numNodes) * Math.PI * 2 + detailTime * 0.2;
+            const x1 = cx + Math.cos(angle1) * radius;
+            const y1 = cy + Math.sin(angle1) * radius;
+
+            for (let j = i + 1; j < numNodes; j++) {
+              const angle2 = (j / numNodes) * Math.PI * 2 + detailTime * 0.2;
+              const x2 = cx + Math.cos(angle2) * radius;
+              const y2 = cy + Math.sin(angle2) * radius;
+
+              const opac = (Math.sin(detailTime * 2 + i * j) + 1) / 4;
+              dCtx.strokeStyle = isDarkMode
+                ? `rgba(59, 130, 246, ${opac})`
+                : `rgba(37, 99, 235, ${opac + 0.1})`;
+              dCtx.lineWidth = 2;
+              dCtx.beginPath();
+              dCtx.moveTo(x1, y1);
+              dCtx.lineTo(x2, y2);
+              dCtx.stroke();
+            }
+            dCtx.fillStyle = cColors.panel;
+            dCtx.strokeStyle = cColors.secondary;
+            dCtx.lineWidth = 2;
+            dCtx.beginPath();
+            dCtx.arc(x1, y1, 10, 0, Math.PI * 2);
+            dCtx.fill();
+            dCtx.stroke();
+          }
+        } else if (activeDetailPhase === 4) {
+          // Phase 4: FedAvg
+          dCtx.fillStyle = cColors.panel;
+          dCtx.strokeStyle = cColors.primary;
+          dCtx.lineWidth = 3;
+          dCtx.beginPath();
+          dCtx.arc(cx, cy - 100, 30, 0, Math.PI * 2);
+          dCtx.fill();
+          dCtx.stroke();
+          dCtx.fillStyle = cColors.text;
+          dCtx.textAlign = "center";
+          dCtx.fillText("SERVER", cx, cy - 145);
+
+          const renderLocal = (xPos, label) => {
+            dCtx.fillStyle = cColors.panel;
+            dCtx.strokeStyle = cColors.secondary;
+            dCtx.beginPath();
+            dCtx.arc(xPos, cy + 100, 20, 0, Math.PI * 2);
+            dCtx.fill();
+            dCtx.stroke();
+            dCtx.fillStyle = cColors.alert;
+            dCtx.fillRect(xPos - 5, cy + 125, 10, 10); // Padlock
+            dCtx.fillStyle = cColors.text;
+            dCtx.fillText(label, xPos, cy + 155);
+
+            const prog = (Math.sin(detailTime * 2) + 1) / 2;
+            const py = cy + 100 + (cy - 100 - (cy + 100)) * prog;
+            const px = xPos + (cx - xPos) * prog;
+            dCtx.fillStyle = cColors.primary;
+            dCtx.beginPath();
+            dCtx.arc(px, py, 5, 0, Math.PI * 2);
+            dCtx.fill();
+          };
+
+          dCtx.strokeStyle = cColors.grid;
+          dCtx.lineWidth = 2;
+          dCtx.beginPath();
+          dCtx.moveTo(cx - 100, cy + 100);
+          dCtx.lineTo(cx, cy - 100);
+          dCtx.lineTo(cx + 100, cy + 100);
+          dCtx.stroke();
+
+          renderLocal(cx - 100, "CLIENT_A");
+          renderLocal(cx + 100, "CLIENT_B");
+        } else if (activeDetailPhase === 5) {
+          // Phase 5: XAI Bars
+          const features = [
+            "tcp.dstport",
+            "connection.rst",
+            "udp.stream",
+            "http.length",
+          ];
+          const baseVals = [0.8, 0.4, 0.2, 0.1];
+
+          for (let i = 0; i < features.length; i++) {
+            const y = cy - 60 + i * 40;
+            dCtx.fillStyle = cColors.text;
+            dCtx.textAlign = "right";
+            dCtx.fillText(features[i], cx - 20, y + 15);
+
+            dCtx.fillStyle = cColors.grid;
+            dCtx.fillRect(cx, y, 150, 20);
+
+            const width =
+              150 * baseVals[i] * (Math.sin(detailTime + i) * 0.1 + 0.9);
+            dCtx.fillStyle = i === 0 ? cColors.alert : cColors.secondary;
+            dCtx.fillRect(cx, y, width, 20);
+          }
+        }
+
+        animationFrameDetail = requestAnimationFrame(drawDetailCanvas);
+      }
+
+      // --- INTERACTION LOGIC ---
+      function openPhase(phaseId) {
+        activeMainLoop = false;
+        cancelAnimationFrame(animationFrameMain);
+
+        document.getElementById("eTitle").innerText = phaseData[phaseId].title;
+        document.getElementById("eSubtitle").innerText =
+          phaseData[phaseId].subtitle;
+        document.getElementById("eGraphLabel").innerText =
+          phaseData[phaseId].label;
+        document.getElementById("eContent").innerHTML =
+          phaseData[phaseId].content;
+
+        document.getElementById("expandedOverlay").classList.add("active");
+
+        activeDetailPhase = phaseId;
+        detailTime = 0;
+        drawDetailCanvas();
+      }
+
+      function closePhase() {
+        document.getElementById("expandedOverlay").classList.remove("active");
+
+        activeDetailPhase = 0;
+        cancelAnimationFrame(animationFrameDetail);
+
+        activeMainLoop = true;
+        drawMainCanvas();
+      }
+
+      // Init
+      drawMainCanvas();
+    </script>
+  </body>
+</html>

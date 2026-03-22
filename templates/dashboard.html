@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Fed-IDS | SOC Dashboard</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600&family=Inter:wght@300;400;500;600&display=swap"
+      rel="stylesheet"
+    />
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+      /* --- CSS VARIABLE THEME SYSTEM (Inherited from Architecture) --- */
+      :root {
+        --bg-base: #0f172a; /* Slate 900 */
+        --bg-panel: #1e293b; /* Slate 800 */
+        --bg-panel-hover: #334155; /* Slate 700 */
+        --border-color: #334155;
+        --text-main: #f8fafc; /* Slate 50 */
+        --text-muted: #94a3b8; /* Slate 400 */
+
+        --accent-primary: #3b82f6; /* Blue 500 */
+        --accent-secondary: #14b8a6; /* Teal 500 */
+        --accent-alert: #f43f5e; /* Rose 500 */
+        --accent-safe: #10b981; /* Emerald 500 */
+
+        --nav-bg: rgba(15, 23, 42, 0.85);
+        --code-bg: #020617;
+        --code-header: #0f172a;
+
+        --nav-height: 80px;
+      }
+
+      .light-theme {
+        --bg-base: #f8fafc; /* Slate 50 */
+        --bg-panel: #ffffff; /* White */
+        --bg-panel-hover: #f1f5f9; /* Slate 100 */
+        --border-color: #e2e8f0; /* Slate 200 */
+        --text-main: #0f172a; /* Slate 900 */
+        --text-muted: #64748b; /* Slate 500 */
+
+        --accent-primary: #2563eb; /* Blue 600 */
+        --accent-secondary: #0d9488; /* Teal 600 */
+        --accent-alert: #e11d48; /* Rose 600 */
+        --accent-safe: #059669; /* Emerald 600 */
+
+        --nav-bg: rgba(248, 250, 252, 0.85);
+        --code-bg: #f8fafc;
+        --code-header: #e2e8f0;
+      }
+
+      body,
+      html {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100vh;
+        background-color: var(--bg-base);
+        color: var(--text-main);
+        font-family: "Inter", sans-serif;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+        transition:
+          background-color 0.4s ease,
+          color 0.4s ease;
+      }
+
+      /* --- NAVBAR --- */
+      .navbar {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: var(--nav-height);
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0 3rem;
+        box-sizing: border-box;
+        z-index: 100;
+        background: var(--nav-bg);
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+        border-bottom: 1px solid var(--border-color);
+        transition:
+          background-color 0.4s ease,
+          border-color 0.4s ease;
+      }
+
+      .navbar h1 {
+        margin: 0;
+        font-family: "Fira Code", monospace;
+        font-size: 1.4rem;
+        font-weight: 500;
+        letter-spacing: -0.5px;
+      }
+      .navbar h1 span {
+        color: var(--accent-primary);
+        transition: color 0.4s;
+      }
+
+      .nav-links {
+        display: flex;
+        align-items: center;
+        gap: 2.5rem;
+      }
+      .nav-links a {
+        color: var(--text-muted);
+        text-decoration: none;
+        font-size: 0.95rem;
+        font-weight: 500;
+        transition: color 0.2s;
+      }
+      .nav-links a:hover,
+      .nav-links a.active {
+        color: var(--text-main);
+      }
+
+      .theme-toggle {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        color: var(--text-main);
+        padding: 0.5rem 1rem;
+        border-radius: 6px;
+        cursor: pointer;
+        font-family: "Inter", sans-serif;
+        font-size: 0.9rem;
+        font-weight: 500;
+        transition: all 0.2s ease;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+      }
+      .theme-toggle:hover {
+        background: var(--bg-panel-hover);
+        border-color: var(--accent-primary);
+      }
+
+      /* --- DASHBOARD GRID --- */
+      .dashboard-container {
+        flex: 1;
+        margin-top: var(--nav-height);
+        padding: 2rem 3rem;
+        display: grid;
+        grid-template-columns: 350px 1fr;
+        gap: 2rem;
+        height: calc(100vh - var(--nav-height));
+        box-sizing: border-box;
+        overflow-y: auto;
+      }
+
+      /* Generic Panel Style */
+      .panel {
+        background: var(--bg-panel);
+        border: 1px solid var(--border-color);
+        border-radius: 8px;
+        display: flex;
+        flex-direction: column;
+        transition:
+          background-color 0.4s ease,
+          border-color 0.4s ease,
+          box-shadow 0.4s ease;
+        box-shadow:
+          0 4px 6px -1px rgba(0, 0, 0, 0.1),
+          0 2px 4px -1px rgba(0, 0, 0, 0.06);
+      }
+
+      .panel-header {
+        padding: 1rem 1.5rem;
+        border-bottom: 1px solid var(--border-color);
+        font-family: "Fira Code", monospace;
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: var(--text-muted);
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+
+      /* --- LEFT COLUMN: Upload & Logs --- */
+      .left-col {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+      }
+
+      .upload-zone {
+        padding: 3rem 1.5rem;
+        text-align: center;
+        cursor: pointer;
+        border: 2px dashed var(--border-color);
+        border-radius: 6px;
+        margin: 1.5rem;
+        transition: all 0.2s ease;
+        background: var(--bg-base);
+      }
+      .upload-zone:hover,
+      .upload-zone.dragover {
+        border-color: var(--accent-primary);
+        background: rgba(59, 130, 246, 0.05);
+      }
+      .upload-icon {
+        color: var(--accent-primary);
+        margin-bottom: 1rem;
+      }
+      .upload-text {
+        font-family: "Inter", sans-serif;
+        font-size: 0.95rem;
+        color: var(--text-main);
+        font-weight: 500;
+        margin-bottom: 0.5rem;
+      }
+      .upload-subtext {
+        font-family: "Fira Code", monospace;
+        font-size: 0.75rem;
+        color: var(--text-muted);
+      }
+
+      .terminal {
+        flex: 1;
+        margin: 1.5rem;
+        background: var(--code-bg);
+        border: 1px solid var(--border-color);
+        border-radius: 6px;
+        padding: 1rem;
+        font-family: "Fira Code", monospace;
+        font-size: 0.8rem;
+        color: var(--text-muted);
+        overflow-y: auto;
+        max-height: 300px;
+      }
+      .log-entry {
+        margin-bottom: 0.5rem;
+        line-height: 1.4;
+      }
+      .log-time {
+        color: var(--accent-primary);
+        margin-right: 0.5rem;
+      }
+      .log-success {
+        color: var(--accent-safe);
+      }
+      .log-error {
+        color: var(--accent-alert);
+      }
+
+      /* --- RIGHT COLUMN: Analytics --- */
+      .right-col {
+        display: flex;
+        flex-direction: column;
+        gap: 2rem;
+      }
+
+      .top-stats {
+        display: grid;
+        grid-template-columns: 1fr 2fr;
+        gap: 2rem;
+      }
+
+      .score-display {
+        padding: 2rem;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+      }
+      .score-value {
+        font-size: 4rem;
+        font-weight: 600;
+        line-height: 1;
+        margin: 0 0 0.5rem 0;
+        font-family: "Inter", sans-serif;
+        transition: color 0.3s;
+      }
+      .score-status {
+        font-family: "Fira Code", monospace;
+        font-size: 0.9rem;
+        font-weight: 600;
+        padding: 0.4rem 1rem;
+        border-radius: 99px;
+        border: 1px solid var(--border-color);
+      }
+
+      .chart-container {
+        padding: 1.5rem;
+        height: 250px;
+        position: relative;
+      }
+
+      /* Generative Report Box */
+      .report-panel {
+        flex: 1;
+      }
+      .report-content {
+        padding: 1.5rem;
+        font-family: "Fira Code", monospace;
+        font-size: 0.9rem;
+        line-height: 1.6;
+        color: var(--text-main);
+        white-space: pre-wrap;
+        overflow-y: auto;
+      }
+
+      /* Status Themes */
+      .status-benign .score-value {
+        color: var(--accent-safe);
+      }
+      .status-benign .score-status {
+        background: rgba(16, 185, 129, 0.1);
+        color: var(--accent-safe);
+        border-color: rgba(16, 185, 129, 0.2);
+      }
+      .status-benign .panel-header.dynamic {
+        border-left: 4px solid var(--accent-safe);
+      }
+
+      .status-threat .score-value {
+        color: var(--accent-alert);
+      }
+      .status-threat .score-status {
+        background: rgba(244, 63, 94, 0.1);
+        color: var(--accent-alert);
+        border-color: rgba(244, 63, 94, 0.2);
+      }
+      .status-threat .panel-header.dynamic {
+        border-left: 4px solid var(--accent-alert);
+      }
+      .status-threat .report-panel {
+        border-color: rgba(244, 63, 94, 0.3);
+        box-shadow: 0 0 20px rgba(244, 63, 94, 0.05);
+      }
+
+      /* Loader */
+      .spinner {
+        display: none;
+        width: 16px;
+        height: 16px;
+        border: 2px solid var(--border-color);
+        border-top-color: var(--accent-primary);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <nav class="navbar">
+      <h1>Fed-IDS<span>::Dashboard</span></h1>
+      <div class="nav-links">
+        <a href="/">Architecture</a>
+        <a href="/dashboard" class="active">Deployment Dashboard</a>
+        <button class="theme-toggle" onclick="toggleTheme()" id="themeBtn">
+          ☀️ Light Mode
+        </button>
+      </div>
+    </nav>
+
+    <div class="dashboard-container">
+      <div class="left-col">
+        <div class="panel">
+          <div class="panel-header">
+            <span>Telemetry Ingestion</span>
+            <div class="spinner" id="uploadSpinner"></div>
+          </div>
+          <div class="upload-zone" id="dropzone">
+            <svg
+              class="upload-icon"
+              width="32"
+              height="32"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="17 8 12 3 7 8"></polyline>
+              <line x1="12" y1="3" x2="12" y2="15"></line>
+            </svg>
+            <div class="upload-text">Drag & Drop PCAP/CSV</div>
+            <div class="upload-subtext">Maximum file size: 50MB</div>
+            <input
+              type="file"
+              id="fileInput"
+              accept=".csv,.pcap"
+              style="display: none"
+            />
+          </div>
+        </div>
+
+        <div class="panel" style="flex: 1">
+          <div class="panel-header">System Diagnostics</div>
+          <div class="terminal" id="terminalLogs">
+            <div class="log-entry">
+              <span class="log-time">[SYS_INIT]</span> Local IDS Node online and
+              awaiting telemetry...
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="right-col">
+        <div class="top-stats">
+          <div class="panel" id="statusPanel">
+            <div class="panel-header dynamic">Threat Probability</div>
+            <div class="score-display">
+              <div class="score-value" id="threatScore">--%</div>
+              <div class="score-status" id="threatStatus">STANDBY</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">Captum XAI Feature Attribution</div>
+            <div class="chart-container">
+              <canvas id="xaiChart"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel report-panel" id="reportPanel">
+          <div class="panel-header dynamic" style="color: var(--text-main)">
+            <span>Generative SOC Report</span>
+            <span style="font-size: 0.7rem; color: var(--text-muted)"
+              >TinyLlama-1.1B (Offline)</span
+            >
+          </div>
+          <div class="report-content" id="llmText">
+            Waiting for threat anomaly trigger...
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      // --- THEME MANAGEMENT ---
+      let isDarkMode = true;
+      const themeBtn = document.getElementById("themeBtn");
+      let xaiChartInstance = null; // Store chart globally
+
+      function toggleTheme() {
+        isDarkMode = !isDarkMode;
+        if (isDarkMode) {
+          document.body.classList.remove("light-theme");
+          themeBtn.innerHTML = "☀️ Light Mode";
+          updateChartTheme("#94a3b8", "rgba(255,255,255,0.05)");
+        } else {
+          document.body.classList.add("light-theme");
+          themeBtn.innerHTML = "🌙 Dark Mode";
+          updateChartTheme("#64748b", "rgba(0,0,0,0.05)");
+        }
+      }
+
+      // --- UPLOAD & TERMINAL LOGIC ---
+      const dropzone = document.getElementById("dropzone");
+      const fileInput = document.getElementById("fileInput");
+      const terminal = document.getElementById("terminalLogs");
+      const spinner = document.getElementById("uploadSpinner");
+
+      function addLog(msg, type = "info") {
+        // Fetch the local system time (e.g., IST) instead of UTC
+        const time = new Date().toLocaleTimeString("en-IN", {
+          hour12: false,
+          hour: "2-digit",
+          minute: "2-digit",
+          second: "2-digit",
+        });
+
+        let colorClass = "";
+        if (type === "success") colorClass = "log-success";
+        if (type === "error") colorClass = "log-error";
+
+        terminal.innerHTML += `<div class="log-entry"><span class="log-time">[${time}]</span> <span class="${colorClass}">${msg}</span></div>`;
+        terminal.scrollTop = terminal.scrollHeight;
+      }
+
+      dropzone.addEventListener("click", () => fileInput.click());
+      dropzone.addEventListener("dragover", (e) => {
+        e.preventDefault();
+        dropzone.classList.add("dragover");
+      });
+      dropzone.addEventListener("dragleave", () =>
+        dropzone.classList.remove("dragover"),
+      );
+      dropzone.addEventListener("drop", (e) => {
+        e.preventDefault();
+        dropzone.classList.remove("dragover");
+        if (e.dataTransfer.files.length) handleFile(e.dataTransfer.files[0]);
+      });
+      fileInput.addEventListener("change", (e) => {
+        if (e.target.files.length) handleFile(e.target.files[0]);
+      });
+
+      function handleFile(file) {
+        addLog(`Ingesting artifact: ${file.name}`);
+        addLog(`Executing local heterogeneous tensor projection...`);
+        spinner.style.display = "block";
+
+        // Clear previous LLM text
+        document.getElementById("llmText").innerHTML =
+          '<span style="color: var(--text-muted)">Generating inference...</span>';
+
+        const formData = new FormData();
+        formData.append("file", file);
+
+        // Send to Flask API
+        fetch("/api/analyze", { method: "POST", body: formData })
+          .then((response) => response.json())
+          .then((data) => {
+            spinner.style.display = "none";
+            if (data.error) throw new Error(data.error);
+            addLog(
+              `Inference complete. Status: ${data.status.toUpperCase()}`,
+              data.status === "threat_detected" ? "error" : "success",
+            );
+            updateDashboard(data);
+          })
+          .catch((error) => {
+            spinner.style.display = "none";
+            addLog(`Inference Failed: ${error.message}`, "error");
+          });
+      }
+
+      // --- DASHBOARD RENDERING ---
+      function updateDashboard(data) {
+        const isThreat = data.status === "threat_detected";
+
+        // 1. Update DOM Classes for Color Themes
+        const statusPanel = document.getElementById("statusPanel");
+        const reportPanel = document.getElementById("reportPanel");
+
+        statusPanel.className =
+          "panel " + (isThreat ? "status-threat" : "status-benign");
+        reportPanel.className =
+          "panel report-panel " +
+          (isThreat ? "status-threat" : "status-benign");
+
+        // 2. Update Scores
+        document.getElementById("threatScore").innerText =
+          `${data.threat_probability.toFixed(1)}%`;
+        document.getElementById("threatStatus").innerText = isThreat
+          ? "CRITICAL ANOMALY"
+          : "TRAFFIC BENIGN";
+
+        // 3. Render Chart.js
+        renderChart(data.top_features, data.feature_scores, isThreat);
+
+        // 4. Typewriter Effect for LLM
+        const llmTextEl = document.getElementById("llmText");
+        llmTextEl.innerHTML = "";
+        const txt = data.llm_alert;
+        let i = 0;
+
+        function typeWriter() {
+          if (i < txt.length) {
+            llmTextEl.innerHTML +=
+              txt.charAt(i) === "\n" ? "<br>" : txt.charAt(i);
+            i++;
+            setTimeout(typeWriter, 8); // Fast typing speed
+          }
+        }
+        typeWriter();
+      }
+
+      // --- CHART.JS CONFIGURATION ---
+      function renderChart(labels, dataScores, isThreat) {
+        const ctx = document.getElementById("xaiChart").getContext("2d");
+        if (xaiChartInstance) xaiChartInstance.destroy();
+
+        // Fetch CSS variable colors dynamically
+        const style = getComputedStyle(document.body);
+        const alertColor = style.getPropertyValue("--accent-alert").trim();
+        const safeColor = style.getPropertyValue("--accent-safe").trim();
+        const textColor = style.getPropertyValue("--text-muted").trim();
+        const gridColor = isDarkMode
+          ? "rgba(255,255,255,0.05)"
+          : "rgba(0,0,0,0.05)";
+
+        const barColor = isThreat ? alertColor : safeColor;
+
+        Chart.defaults.font.family = "'Fira Code', monospace";
+        Chart.defaults.color = textColor;
+
+        xaiChartInstance = new Chart(ctx, {
+          type: "bar",
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: "Integrated Gradient Attribution",
+                data: dataScores,
+                backgroundColor: barColor,
+                borderRadius: 4,
+                barThickness: 20,
+              },
+            ],
+          },
+          options: {
+            indexAxis: "y", // Horizontal
+            responsive: true,
+            maintainAspectRatio: false,
+            scales: {
+              x: { grid: { color: gridColor, drawBorder: false } },
+              y: { grid: { display: false, drawBorder: false } },
+            },
+            plugins: { legend: { display: false } },
+            animation: { duration: 1000, easing: "easeOutQuart" },
+          },
+        });
+      }
+
+      function updateChartTheme(textColor, gridColor) {
+        if (!xaiChartInstance) return;
+        xaiChartInstance.options.scales.x.grid.color = gridColor;
+        xaiChartInstance.options.scales.x.ticks.color = textColor;
+        xaiChartInstance.options.scales.y.ticks.color = textColor;
+        Chart.defaults.color = textColor;
+        xaiChartInstance.update();
+      }
+    </script>
+  </body>
+</html>
